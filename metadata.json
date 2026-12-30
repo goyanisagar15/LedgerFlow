@@ -1,0 +1,6 @@
+{
+  "name": "LedgerFlow CSV",
+  "description": "Convert raw invoice CSV exports into grouped 11-column GST accounting ledgers by Invoice Number, HSN, and GST Rate.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
