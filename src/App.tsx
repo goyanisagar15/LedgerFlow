@@ -5,6 +5,8 @@ import { UploadZone } from './components/UploadZone';
 import { SummaryStrip } from './components/SummaryStrip';
 import { LedgerTable } from './components/LedgerTable';
 import { AuditDrawer } from './components/AuditDrawer';
+import { PrivacyDrawer } from './components/PrivacyDrawer';
+import { Footer } from './components/Footer';
 import { FieldMappingView } from './components/FieldMappingView';
 import {
   buildOutputFilename,
@@ -14,7 +16,7 @@ import {
   type GroupedLedgerRow,
 } from './utils/csvEngine';
 
-const SAMPLE_CSV_URL = '/assets/aistudio/input_da82f989.csv';
+const SAMPLE_CSV_URL = `${import.meta.env.BASE_URL}sample_invoices.csv`;
 const SAMPLE_FILENAME = 'sample_invoices.csv';
 
 export default function App() {
@@ -24,6 +26,7 @@ export default function App() {
   const [error, setError] = useState<{ message: string; missingColumns?: string[] } | null>(null);
   const [isLoadingSample, setIsLoadingSample] = useState(false);
   const [selectedRow, setSelectedRow] = useState<GroupedLedgerRow | null>(null);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -175,7 +178,15 @@ export default function App() {
         )}
       </main>
 
+      <Footer
+        onOpenPrivacy={() => {
+          setSelectedRow(null);
+          setIsPrivacyOpen(true);
+        }}
+      />
+
       <AuditDrawer row={selectedRow} onClose={() => setSelectedRow(null)} />
+      <PrivacyDrawer isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
 
       {toast && (
         <div

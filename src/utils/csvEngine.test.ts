@@ -36,65 +36,65 @@ test('convertAccountingCsv rejects empty files and missing required columns', ()
   }
 });
 
-test('convertAccountingCsv matches real sample CSV with exact reconciliation totals', () => {
-  const sampleCsv = fs.readFileSync('public/assets/aistudio/input_da82f989.csv', 'utf8');
+test('convertAccountingCsv matches dummy sample CSV with exact reconciliation totals', () => {
+  const sampleCsv = fs.readFileSync('public/sample_invoices.csv', 'utf8');
   const result = convertAccountingCsv(sampleCsv);
 
   assert.equal(result.ok, true);
   if (!result.ok) return;
 
-  assert.equal(result.totals.sourceRowCount, 656);
+  assert.equal(result.totals.sourceRowCount, 14);
   assert.equal(result.totals.skippedSummaryRows, 1);
-  assert.equal(result.totals.uniqueInvoiceCount, 119);
-  assert.equal(result.totals.creditNoteInvoiceCount, 52);
-  assert.equal(result.totals.outputRowCount, 216);
-  assert.equal(result.totals.blankHsnRowCount, 3);
-  assert.equal(result.totals.shippingRateFallbackRows, 83);
+  assert.equal(result.totals.uniqueInvoiceCount, 5);
+  assert.equal(result.totals.creditNoteInvoiceCount, 1);
+  assert.equal(result.totals.outputRowCount, 11);
+  assert.equal(result.totals.blankHsnRowCount, 1);
+  assert.equal(result.totals.shippingRateFallbackRows, 3);
 
-  assert.equal(result.totals.taxableValue, -87641);
-  assert.equal(result.totals.sgst, 284.48);
-  assert.equal(result.totals.cgst, 284.48);
-  assert.equal(result.totals.igst, -7628.56);
-  assert.equal(result.totals.totalGst, -7059.6);
-  assert.equal(result.totals.totalInvoice, -94700.6);
+  assert.equal(result.totals.taxableValue, 4000);
+  assert.equal(result.totals.sgst, 102);
+  assert.equal(result.totals.cgst, 102);
+  assert.equal(result.totals.igst, 314.5);
+  assert.equal(result.totals.totalGst, 518.5);
+  assert.equal(result.totals.totalInvoice, 4518.5);
 
-  // Mixed GST rate split inside 5232-CN / HSN 3214
-  const inv5232 = result.rows.filter((r) => r.invoiceNumber === '5232-CN');
-  assert.equal(inv5232.length, 4);
+  // Mixed GST rate split inside INV-1003 / HSN 3214
+  const inv1003 = result.rows.filter((r) => r.invoiceNumber === 'INV-1003');
+  assert.equal(inv1003.length, 3);
 
-  const hsn3214At18 = inv5232.find((r) => r.hsn === '3214' && r.rate === 18);
-  const hsn3214At5 = inv5232.find((r) => r.hsn === '3214' && r.rate === 5);
+  const hsn3214At18 = inv1003.find((r) => r.hsn === '3214' && r.rate === 18);
+  const hsn3214At5 = inv1003.find((r) => r.hsn === '3214' && r.rate === 5);
   assert.ok(hsn3214At18);
   assert.ok(hsn3214At5);
-  assert.equal(hsn3214At18.taxableValue, -660);
-  assert.equal(hsn3214At18.igst, -118.8);
-  assert.equal(hsn3214At18.totalInvoice, -778.8);
-  assert.equal(hsn3214At18.sourceRows.length, 4);
-  assert.equal(hsn3214At5.taxableValue, -250);
-  assert.equal(hsn3214At5.igst, -12.5);
-  assert.equal(hsn3214At5.totalInvoice, -262.5);
+  assert.equal(hsn3214At18.taxableValue, 1000);
+  assert.equal(hsn3214At18.igst, 180);
+  assert.equal(hsn3214At18.totalInvoice, 1180);
+  assert.equal(hsn3214At18.sourceRows.length, 2);
+  assert.equal(hsn3214At5.taxableValue, 400);
+  assert.equal(hsn3214At5.igst, 20);
+  assert.equal(hsn3214At5.totalInvoice, 420);
 
-  // Delivery charge row 4516-CN / HSN 996812 uses shipping rate fallback and computed total
-  const ship4516 = result.rows.find((r) => r.invoiceNumber === '4516-CN' && r.hsn === '996812');
-  assert.ok(ship4516);
-  assert.equal(ship4516.rate, 18);
-  assert.equal(ship4516.taxableValue, -84.75);
-  assert.equal(ship4516.igst, -15.25);
-  assert.equal(ship4516.totalInvoice, -100);
-  assert.equal(ship4516.hasShippingRateFallback, true);
+  // Delivery charge row INV-1003-CN / HSN 996812 uses shipping rate fallback and computed total
+  const shipCn = result.rows.find((r) => r.invoiceNumber === 'INV-1003-CN' && r.hsn === '996812');
+  assert.ok(shipCn);
+  assert.equal(shipCn.rate, 18);
+  assert.equal(shipCn.taxableValue, -50);
+  assert.equal(shipCn.igst, -9);
+  assert.equal(shipCn.totalInvoice, -59);
+  assert.equal(shipCn.hasShippingRateFallback, true);
 
-  // Blank HSN rows on 5594 stay grouped under blank HSN
-  const blank5594 = result.rows.find((r) => r.invoiceNumber === '5594' && r.hsn === '');
-  assert.ok(blank5594);
-  assert.equal(blank5594.sourceRows.length, 3);
-  assert.equal(blank5594.taxableValue, 4680);
-  assert.equal(blank5594.totalInvoice, 4680);
+  // Blank HSN row on INV-1004 stays grouped under blank HSN
+  const blank1004 = result.rows.find((r) => r.invoiceNumber === 'INV-1004' && r.hsn === '');
+  assert.ok(blank1004);
+  assert.equal(blank1004.sourceRows.length, 1);
+  assert.equal(blank1004.taxableValue, 200);
+  assert.equal(blank1004.totalInvoice, 200);
 
   // Serializer outputs strictly 11 mapped columns and exact row count
   const exported = serializeLedgerToCsv(result.rows);
   const exportedRows = parseCsv(exported).filter((r) => r.some((c) => c.trim() !== ''));
   assert.deepEqual(exportedRows[0], [...OUTPUT_HEADERS]);
-  assert.equal(exportedRows.length, 217);
+  assert.equal(exportedRows.length, 12);
   assert.equal(exportedRows[0].length, 11);
 });
 
